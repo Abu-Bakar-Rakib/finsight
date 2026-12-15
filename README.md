@@ -63,7 +63,9 @@ test-split metrics. No model accuracy number is claimed until that run exists.
 ```bash
 cd finsight
 python -m pytest tests/ -q        # if pytest available
-python app.py                      # stdlib API on :8000 (GET /health, POST /ask)
+python app.py                      # stdlib server on :8000, no install
+# then open http://127.0.0.1:8000/  -> visual demo page (Run FinSight button)
+# API: GET /health, POST /ask
 # optional nicer demo:
 pip install fastapi uvicorn streamlit
 uvicorn app:app --port 8000

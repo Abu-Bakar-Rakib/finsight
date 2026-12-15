@@ -117,6 +117,75 @@ def ask(question: str, pre_text=None, post_text=None, table=None,
     return result
 
 
+DEMO_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinSight — evidence-grounded financial reasoning</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:820px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+h1{margin-bottom:.2rem}.sub{color:#555;margin-top:0}
+.card{border:1px solid #ddd;border-radius:10px;padding:1rem;margin:1rem 0}
+table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:.3rem .7rem}
+button{font-size:1rem;padding:.5rem 1.2rem;border-radius:8px;cursor:pointer}
+.answer{font-size:2rem;font-weight:700}
+.warn{background:#fff7e0;border-color:#e6c95c}
+code{background:#f2f2f2;padding:.1rem .3rem;border-radius:4px}
+</style></head><body>
+<h1>FinSight</h1>
+<p class="sub">Evidence-grounded financial reasoning: BM25 retrieval &rarr;
+executable program &rarr; safe executor &rarr; answer with trace.</p>
+<div class="card warn"><strong>Honest status:</strong> the FLAN-T5 LoRA model
+is not trained yet (Kaggle step pending). This page runs the real retrieval
+and executor on a sample report with a caller-supplied program, clearly
+labeled &mdash; no answer is invented.</div>
+<div class="card">
+<p><strong>Sample report</strong></p>
+<p>the company reported revenue growth in 2024 driven by subscription sales.
+operating expenses rose slightly due to hiring.</p>
+<table><tr><th>metric</th><th>2023</th><th>2024</th></tr>
+<tr><td>revenue</td><td>100</td><td>125</td></tr>
+<tr><td>operating expenses</td><td>60</td><td>66</td></tr>
+<tr><td>net income</td><td>25</td><td>34</td></tr></table>
+<p><strong>Question:</strong> what was the percentage increase in revenue
+from 2023 to 2024?</p>
+<p><strong>Program (caller-supplied):</strong>
+<code>subtract(125, 100), divide(#0, 100), multiply(#1, const_100)</code></p>
+<button id="run">Run FinSight</button>
+</div>
+<div class="card" id="out" hidden></div>
+<script>
+const payload = {
+  question: "what was the percentage increase in revenue from 2023 to 2024?",
+  pre_text: ["the company reported revenue growth in 2024 driven by subscription sales .",
+             "operating expenses rose slightly due to hiring ."],
+  post_text: ["management expects revenue to keep growing in 2025 ."],
+  table: [["metric","2023","2024"],["revenue","100","125"],
+          ["operating expenses","60","66"],["net income","25","34"]],
+  program: "subtract(125, 100), divide(#0, 100), multiply(#1, const_100)"
+};
+document.getElementById("run").onclick = async () => {
+  const out = document.getElementById("out");
+  out.hidden = false; out.textContent = "Running...";
+  try {
+    const r = await fetch("/ask", {method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload)});
+    const d = await r.json();
+    const ev = d.evidence.map(e =>
+      "<li><code>" + e.id + "</code> " + e.text +
+      " <small>(score " + e.score.toFixed(2) + ")</small></li>").join("");
+    const trace = d.trace.map(t =>
+      "<li><code>" + t + "</code></li>").join("");
+    out.innerHTML = "<p class='answer'>" + d.answer + "%</p>" +
+      "<p>Status: <code>" + d.status + "</code> &middot; verified: " +
+      d.verified + "</p><p>" + d.note + "</p>" +
+      "<p><strong>Retrieved evidence</strong></p><ul>" + ev + "</ul>" +
+      "<p><strong>Execution trace</strong></p><ol>" + trace + "</ol>";
+  } catch (e) { out.textContent = "Error: " + e; }
+};
+</script></body></html>"""
+
+
 def health() -> dict:
     predictor = get_predictor()
     return {"status": "ok", "service": "finsight",
@@ -139,6 +208,11 @@ try:
         table: list = []
         program: Optional[str] = None
         top_k: int = 5
+
+    @app.get("/")
+    def _demo():
+        from fastapi.responses import HTMLResponse
+        return HTMLResponse(DEMO_HTML)
 
     @app.get("/health")
     def _health():
@@ -166,9 +240,18 @@ def run_stdlib(port: int = 8000) -> None:
             self.wfile.write(body)
 
         def do_GET(self):
-            self._send(health() if self.path == "/health"
-                       else {"error": "use GET /health or POST /ask"},
-                       200 if self.path == "/health" else 404)
+            if self.path in ("/", "/index.html"):
+                body = DEMO_HTML.encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            elif self.path == "/health":
+                self._send(health())
+            else:
+                self._send({"error": "use GET /, GET /health or POST /ask"},
+                           404)
 
         def do_POST(self):
             if self.path != "/ask":
@@ -186,8 +269,8 @@ def run_stdlib(port: int = 8000) -> None:
         def log_message(self, *a):  # keep console clean
             pass
 
-    print(f"FinSight (stdlib fallback) on http://localhost:{port}  "
-          f"GET /health  POST /ask")
+    print(f"FinSight on http://127.0.0.1:{port}  "
+          f"(demo page at /, GET /health, POST /ask)")
     HTTPServer(("0.0.0.0", port), Handler).serve_forever()
 
 
