@@ -1,0 +1,6 @@
+# Kaggle training only (T4 GPU, Internet ON). Kaggle already ships torch.
+transformers
+peft
+accelerate
+datasets
+sentencepiece

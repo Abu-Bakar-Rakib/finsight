@@ -1,0 +1,7 @@
+# Core (executor/retrieval/data/evaluate/app stdlib fallback): NO dependencies.
+# Optional demo/API:
+fastapi
+uvicorn
+streamlit
+# Tests:
+pytest
