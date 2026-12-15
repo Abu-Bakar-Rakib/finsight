@@ -55,8 +55,14 @@ Measured on the real FinQA dev split (883 examples, 2026-12-15):
   (100%)**, invalid rate 0. This validates the executor, not a model.
 - BM25 evidence **Recall@5 = 0.846** (retrieval only, no model).
 
-Not yet done (Week 2, on Kaggle): LoRA fine-tuning run and measured
-test-split metrics. No model accuracy number is claimed until that run exists.
+Trained 2026-12-15 on Kaggle T4 (5 epochs, eval_loss 2.909 -> 2.243):
+- Dev execution/answer accuracy **0.1393** (883 examples), program exact
+  match 0.1212, invalid program rate 0.0294, evidence Recall@5 0.846.
+- Failure breakdown: wrong operation 484, wrong operand 227,
+  retrieval failure 48, invalid program 1. See `results/dev_summary.json`.
+- Honest read: v1 model is weak; retrieval and executor are solid,
+  program generation is the bottleneck. Next: larger base / more epochs /
+  constrained decoding, measured against this baseline.
 
 ## Quick start (weak laptop, zero install for core)
 

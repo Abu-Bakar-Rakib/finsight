@@ -1,0 +1,15 @@
+{
+  "n": 883,
+  "execution_accuracy": 0.1393,
+  "answer_accuracy": 0.1393,
+  "program_exact_match": 0.1212,
+  "invalid_program_rate": 0.0294,
+  "evidence_recall_at_5": 0.846,
+  "failures": {
+    "wrong_operation": 484,
+    "retrieval_failure": 48,
+    "wrong_operand": 227,
+    "invalid_program": 1
+  },
+  "note": "Summary metrics from Kaggle dev_report.json (2026-12-15, 5 epochs, eval_loss 2.243). Full report with 50 failure examples is in Kaggle output / finsight-artifacts.zip."
+}
